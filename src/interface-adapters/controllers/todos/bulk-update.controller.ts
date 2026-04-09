@@ -51,31 +51,35 @@ export const bulkUpdateController =
           { name: 'Bulk Update Transaction' },
           async () => {
             await transactionManagerService.startTransaction(async (mainTx) => {
-              try {
-                await Promise.all(
-                  dirty.map((t) =>
-                    toggleTodoUseCase({ todoId: t }, user.id, mainTx)
-                  )
-                );
-              } catch (err) {
-                console.error(err);
-                console.error('Rolling back toggles!');
-                mainTx.rollback();
-              }
+              const toggleTodoResults = await Promise.allSettled(
+                dirty.map((t) =>
+                  toggleTodoUseCase({ todoId: t }, user.id, mainTx)
+                )
+              );
+              toggleTodoResults.some((result) => {
+                if (result.status === 'rejected') {
+                  console.error(result.reason);
+                  console.error('Rolling back toggles!');
+                  mainTx.rollback();
+                  return true;
+                }
+              });
 
               // Create a savepoint to avoid rolling back toggles if deletes fail
               await transactionManagerService.startTransaction(
                 async (deleteTx) => {
-                  try {
-                    await Promise.all(
-                      deleted.map((t) =>
-                        deleteTodoUseCase({ todoId: t }, user.id, deleteTx)
-                      )
-                    );
-                  } catch (err) {
-                    console.error('Rolling back deletes!');
-                    deleteTx.rollback();
-                  }
+                  const deleteTodoResults = await Promise.allSettled(
+                    deleted.map((t) =>
+                      deleteTodoUseCase({ todoId: t }, user.id, deleteTx)
+                    )
+                  );
+                  deleteTodoResults.some((result) => {
+                    if (result.status === 'rejected') {
+                      console.error('Rolling back deletes!');
+                      deleteTx.rollback();
+                      return true;
+                    }
+                  });
                 },
                 mainTx
               );

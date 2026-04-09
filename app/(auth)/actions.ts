@@ -53,7 +53,8 @@ export async function signUp(formData: FormData) {
         };
       }
 
-      cookies().set(
+      const cookiesStorage = await cookies();
+      cookiesStorage.set(
         sessionCookie.name,
         sessionCookie.value,
         sessionCookie.attributes
@@ -93,8 +94,8 @@ export async function signIn(formData: FormData) {
             'An error happened. The developers have been notified. Please try again later.',
         };
       }
-
-      cookies().set(
+      const cookiesStorage = await cookies();
+      cookiesStorage.set(
         sessionCookie.name,
         sessionCookie.value,
         sessionCookie.attributes
@@ -130,7 +131,8 @@ export async function signOut() {
         throw err;
       }
 
-      cookies().set(
+      const cookiesStorage = await cookies();
+      cookiesStorage.set(
         blankCookie.name,
         blankCookie.value,
         blankCookie.attributes
